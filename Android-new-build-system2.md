@@ -279,19 +279,3 @@ func (c *Cmd) Output() ([]byte, error)
 >Output runs the command and returns its standard output. Any returned error will usually be of type *ExitError.  
 >If c.Stderr was nil, Output populates ExitError.Stderr.
 
-<<<<<<< HEAD
-=======
-<<<<<<< HEAD
->>>>>>> 75cb4123b3c7f986f56df45686e4287da2b50281
-调用make/core/config.mk  
-这里需要传递makefile的参数。  
-MAKECMDGOALS：该参数来自config.arguments,build/soong/ui/build/config.go  
-<<<<<<< HEAD
-=======
-=======
-调用make/core/config.mk
-
->>>>>>> af28c119571d7ae988538156fe97c3f88ee02197
-
->>>>>>> 75cb4123b3c7f986f56df45686e4287da2b50281
-
