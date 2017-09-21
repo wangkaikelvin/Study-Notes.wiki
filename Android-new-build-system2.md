@@ -280,7 +280,6 @@ func (c *Cmd) Output() ([]byte, error)
 >If c.Stderr was nil, Output populates ExitError.Stderr.
 
 调用make/core/config.mk  
-这里需要传递makefile的参数。
+这里需要传递makefile的参数。  
 MAKECMDGOALS：该参数来自config.arguments,build/soong/ui/build/config.go  
-
 
