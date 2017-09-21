@@ -277,5 +277,223 @@ Go相关：
 func (c *Cmd) Output() ([]byte, error)
 ```
 >Output runs the command and returns its standard output. Any returned error will usually be of type *ExitError.  
->If c.Stderr was nil, Output populates ExitError.Stderr.
+>If c.Stderr was nil, Output populates ExitError.Stderr.  
+  
+
+分析cofig.mk  
+include $(BUILD_SYSTEM)/envsetup.mk  
+include $(BUILD_SYSTEM)/clang/versions.mk  
+include $(BUILD_SYSTEM)/combo/javac.mk  
+JACK := $(HOST_OUT_EXECUTABLES)/jack  
+ifndef KATI  
+include $(BUILD_SYSTEM)/ninja_config.mk  
+include $(BUILD_SYSTEM)/soong_config.mk  
+endif  
+
+include $(BUILD_SYSTEM)/dumpvar.mk  
+
+$(BUILD_SYSTEM) 为build/core/ 但是用的是/build/make/core/  
+core -> /home/kelvin/os/android-8.0.0_r4/build/make/core
+
+下一步，执行build/soong/ui/build/build.go  
+```go
+func Build(ctx Context, config Config, what int) {
+    ......
+	if what&BuildProductConfig != 0 {
+		// Run make for product config
+		runMakeProductConfig(ctx, config)
+	}
+
+	if what&BuildSoong != 0 {
+		// Run Soong
+		runSoongBootstrap(ctx, config)
+		runSoong(ctx, config)
+	}
+    ......
+}
+```
+runSoongBootstrap soong/ui/build/soong.go  
+```go
+func runSoongBootstrap(ctx Context, config Config) {
+	ctx.BeginTrace("bootstrap soong")
+	defer ctx.EndTrace()
+
+	cmd := exec.CommandContext(ctx.Context, "./bootstrap.bash")
+	env := config.Environment().Copy()
+	env.Set("BUILDDIR", config.SoongOutDir())
+	cmd.Env = env.Environ()
+	cmd.Stdout = ctx.Stdout()
+	cmd.Stderr = ctx.Stderr()
+	ctx.Verboseln(cmd.Path, cmd.Args)
+	if err := cmd.Run(); err != nil {
+		if e, ok := err.(*exec.ExitError); ok {
+			ctx.Fatalln("soong bootstrap failed with:", e.ProcessState.String())
+		} else {
+			ctx.Fatalln("Failed to run soong bootstrap:", err)
+		}
+	}
+}
+```
+这里的bootstrap.bash是哪一个？  build/soong/bootstrap.bash  
+```bash
+if [[ $# -eq 0 ]]; then
+    mkdir -p $BUILDDIR
+
+    if [[ $(find $BUILDDIR -maxdepth 1 -name Android.bp) ]]; then
+      echo "FAILED: The build directory must not be a source directory"
+      exit 1
+    fi
+
+    export SRCDIR_FROM_BUILDDIR=$(build/soong/scripts/reverse_path.py "$BUILDDIR")
+
+    sed -e "s|@@BuildDir@@|${BUILDDIR}|" \
+        -e "s|@@SrcDirFromBuildDir@@|${SRCDIR_FROM_BUILDDIR}|" \
+        -e "s|@@PrebuiltOS@@|${PREBUILTOS}|" \
+        "$SRCDIR/build/soong/soong.bootstrap.in" > $BUILDDIR/.soong.bootstrap
+    ln -sf "${SRCDIR_FROM_BUILDDIR}/build/soong/soong.bash" $BUILDDIR/soong
+fi
+
+"$SRCDIR/build/blueprint/bootstrap.bash" "$@"
+```
+这个片段会执行两次。 区别$#:Number of arguments passed to script  
+生成的文件：  
+BUILDDIR="out/soong"  
+SRCDIR_FROM_BUILDDIR="../.."  
+PREBUILTOS="linux-x86"  
+创建软链接：out/soong/soong -> ../../build/soong/soong.bash  
+
+最后执行
+```bash
+"$SRCDIR/build/blueprint/bootstrap.bash" "$@"
+```
+注意两个脚本会执行多次，每次执行时，其中的某些参数会有些变化。  
+在这个脚本文件里，生成out/soong/.minibootstrap/目录，并生成相应的文件。  
+
+```bash
+$IN > $BUILDDIR/.minibootstrap/build.ninja
+```
+第一次执行时，$IN为build/soong/build.ninja.in
+    
+```bash
+echo "BOOTSTRAP=\"${BOOTSTRAP}\"" > $BUILDDIR/.blueprint.bootstrap
+echo "BOOTSTRAP_MANIFEST=\"${BOOTSTRAP_MANIFEST}\"" >> $BUILDDIR/.blueprint.bootstrap
+```
+生成 out/soong/.blueprint.bootstrap
+
+```bash
+sed -e "s|@@SrcDir@@|$SRCDIR|g"                        \
+    -e "s|@@BuildDir@@|$BUILDDIR|g"                    \
+    -e "s|@@GoRoot@@|$GOROOT|g"                        \
+    -e "s|@@GoCompile@@|$GOCOMPILE|g"                  \
+    -e "s|@@GoLink@@|$GOLINK|g"                        \
+    -e "s|@@Bootstrap@@|$BOOTSTRAP|g"                  \
+    -e "s|@@BootstrapManifest@@|$BOOTSTRAP_MANIFEST|g" \
+    $IN > $BUILDDIR/.minibootstrap/build.ninja
+```
+这段脚本的,将$BUILDDIR/.minibootstrap/build.ninja里的某些内容进行替换：  
+>ninja_required_version = 1.7.0
+>
+>g.bootstrap.buildDir = out/soong
+>
+>g.bootstrap.BinDir = ${g.bootstrap.buildDir}/.bootstrap/bin
+>
+>g.bootstrap.bootstrapCmd = ./bootstrap.bash
+>
+>g.bootstrap.compileCmd = ./prebuilts/go/linux-x86//pkg/tool/linux_amd64/compile
+>
+>g.bootstrap.goRoot = ./prebuilts/go/linux-x86/
+>
+>g.bootstrap.goTestMainCmd = ${g.bootstrap.buildDir}/.bootstrap/bin/gotestmain
+>
+>g.bootstrap.goTestRunnerCmd = ${g.bootstrap.buildDir}/.bootstrap/bin/gotestrunner
+>
+>g.bootstrap.linkCmd = ./prebuilts/go/linux-x86//pkg/tool/linux_amd64/link
+>
+>g.bootstrap.srcDir = .
+>
+>builddir = ${g.bootstrap.buildDir}/.minibootstrap
+
+回过头来，执行下面一句 runSoong(ctx, config)
+```go
+func Build(ctx Context, config Config, what int) {
+    ......
+if what&BuildSoong != 0 {
+    // Run Soong
+    runSoongBootstrap(ctx, config)
+    runSoong(ctx, config)
+}
+
+if what&BuildKati != 0 {
+    // Run ckati
+    runKati(ctx, config)
+}
+
+if what&BuildNinja != 0 {
+    // Write combined ninja file
+    createCombinedBuildNinjaFile(ctx, config)
+
+    // Run ninja
+    runNinja(ctx, config)
+}
+}
+```
+其执行过程如下：build/soong/ui/build/soong.go  
+```go
+func runSoong(ctx Context, config Config) {
+	ctx.BeginTrace("soong")
+	defer ctx.EndTrace()
+
+	cmd := exec.CommandContext(ctx.Context, filepath.Join(config.SoongOutDir(), "soong"), "-w", "dupbuild=err")
+	if config.IsVerbose() {
+		cmd.Args = append(cmd.Args, "-v")
+	}
+	env := config.Environment().Copy()
+	env.Set("SKIP_NINJA", "true")
+	cmd.Env = env.Environ()
+	cmd.Stdin = ctx.Stdin()
+	cmd.Stdout = ctx.Stdout()
+	cmd.Stderr = ctx.Stderr()
+	ctx.Verboseln(cmd.Path, cmd.Args)
+	if err := cmd.Run(); err != nil {
+		if e, ok := err.(*exec.ExitError); ok {
+			ctx.Fatalln("soong bootstrap failed with:", e.ProcessState.String())
+		} else {
+			ctx.Fatalln("Failed to run soong bootstrap:", err)
+		}
+	}
+}
+```
+其中，filepath.Join(config.SoongOutDir(), "soong")为out/soong/soong  
+而out/soong/soong为软链接，../../build/soong/soong.bash
+所以，会执行该脚本。
+soog/soog.bash:
+```bash
+BUILDDIR="${BUILDDIR}" NINJA="prebuilts/build-tools/${PREBUILTOS}/bin/ninja" build/blueprint/blueprint.bash "$@"
+```
+所以，又会执行build/blueprint/blueprint.bash  
+关键代码如下：  
+```bash
+# Build minibp and the primary build.ninja
+"${NINJA}" -w dupbuild=err -f "${BUILDDIR}/.minibootstrap/build.ninja"
+
+# Build the primary builder and the main build.ninja
+"${NINJA}" -w dupbuild=err -f "${BUILDDIR}/.bootstrap/build.ninja"
+
+# SKIP_NINJA can be used by wrappers that wish to run ninja themselves.
+if [ -z "$SKIP_NINJA" ]; then
+    "${NINJA}" -w dupbuild=err -f "${BUILDDIR}/build.ninja" "$@"
+else
+    exit 0
+fi
+```
+这里开始编译前面生成的build.ninja文件.
+这里重点回顾下这两个build.ninja文件是如何生成的。  
+${BUILDDIR}/.minibootstrap/build.ninja来自build/soong/build.ninja.in  
+${BUILDDIR}/.bootstrap/build.ninja则由${BUILDDIR}/.minibootstrap/build.ninja生成。
+
+out/soong/.bootstrap/bin/soong_build out/soong/build.ninja则由上一步生成。
+
+out/build-aosp_arm.ninja is missing, regenerating...  
+Checking build tools versions...  
+
 
