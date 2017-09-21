@@ -736,6 +736,7 @@ include out/build-aosp_arm.ninja
 include out/soong/build.ninja  
 build out/combined-aosp_arm.ninja: phony out/soong/build.ninja  
 
+<<<<<<< HEAD
 那么具体的编译过程是怎样的呢？  
 out/build-aosp_arm.ninja这个文件是怎么生成的呢？  
 逆向分析：  
@@ -831,6 +832,10 @@ func genKatiSuffix(ctx Context, config Config) {
 }
 ```
 
+=======
+
+
+>>>>>>> 5e22ea55ba01fab620370ad6ac5cced6571a69bc
 out/build-aosp_arm.ninja is missing, regenerating...  
 
 
