@@ -801,7 +801,8 @@ kati生成ninja文件的build/kati/ninja.cc
 ```c++
 void GenerateNinja()  
 ```
-
+Android编译系统中的Android.bp、Blueprint与Soong
+http://note.qidong.name/2017/08/android-blueprint/
 
 编译后生成的文档：  
 out/soong/.bootstrap/docs/soong_build.html
