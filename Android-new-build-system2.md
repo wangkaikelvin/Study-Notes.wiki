@@ -768,8 +768,29 @@ SOONG_ANDROID_MK=out/soong/Android-aosp_arm.mk SOONG_MAKEVARS_MK=out/soong/make_
 
 
 下面分析 out/soong/build.ninja的生成过程   
+注意out/soong/soong是一个软链接。所以有会soong.bash. soong.bash会执行blueprint/blueprint.bash  
+```bash
+# .blueprint.bootstrap provides saved values from the bootstrap.bash script:
+#
+#   BOOTSTRAP
+#   BOOTSTRAP_MANIFEST
+#
+source "${BUILDDIR}/.blueprint.bootstrap"
 
-
-
+GEN_BOOTSTRAP_MANIFEST="${BUILDDIR}/.minibootstrap/build.ninja.in"
+if [ -f "${GEN_BOOTSTRAP_MANIFEST}" ]; then
+    if [ "${BOOTSTRAP_MANIFEST}" -nt "${GEN_BOOTSTRAP_MANIFEST}" ]; then
+        "${BOOTSTRAP}" -i "${BOOTSTRAP_MANIFEST}"
+    fi
+else
+    "${BOOTSTRAP}" -i "${BOOTSTRAP_MANIFEST}"
+fi
+```
+需要注意的是，第一次编译和dirty build不同。  
+这里的值  
+BOOTSTRAP="./bootstrap.bash"  
+BOOTSTRAP_MANIFEST="./build/soong/build.ninja.in"  
+所以，会执行代码根目录下的bootstrap.bash  
+所以，又会执行build/blueprint/bootstrap.bash  
 
 
