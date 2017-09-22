@@ -793,4 +793,16 @@ BOOTSTRAP_MANIFEST="./build/soong/build.ninja.in"
 所以，会执行代码根目录下的bootstrap.bash  
 所以，又会执行build/blueprint/bootstrap.bash  
 
+编译android.bp文件的命令为  
+out/soong/.bootstrap/bin/minibp -t -b out/soong -d out/soong/.minibootstrap/build.ninja.in.d -o out/soong/.minibootstrap/build.ninja.in Android.bp
+更多参考信息：build/blueprint/bootstrap/doc.go  
+
+kati生成ninja文件的build/kati/ninja.cc  
+```c++
+void GenerateNinja()  
+```
+
+
+编译后生成的文档：  
+out/soong/.bootstrap/docs/soong_build.html
 
