@@ -764,71 +764,12 @@ SOONG_ANDROID_MK=out/soong/Android-aosp_arm.mk SOONG_MAKEVARS_MK=out/soong/make_
 
 所以，也就是ckati 将makefile生成了ninjia文件。  
 
+关于该文件的生成，可以参考源代码的说明文档。kati开始由go实现，由于performace的原因，改为c++实现。  
+
+
+下面分析 out/soong/build.ninja的生成过程   
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-build/soong/ui/build/config.go  
-```go
-func (c *configImpl) KatiNinjaFile() string {
-	return filepath.Join(c.OutDir(), "build"+c.KatiSuffix()+".ninja")
-}
-
-func (c *configImpl) SoongNinjaFile() string {
-	return filepath.Join(c.SoongOutDir(), "build.ninja")
-}
-```
-所以，KatiNinjaFile文件的生成就直接搜索哪里用到的了这个函数。  
-build/soong/ui/build/kati.go  
-```go
-// genKatiSuffix creates a suffix for kati-generated files so that we can cache
-// them based on their inputs. So this should encode all common changes to Kati
-// inputs. Currently that includes the TARGET_PRODUCT, kati-processed command
-// line arguments, and the directories specified by mm/mmm.
-func genKatiSuffix(ctx Context, config Config) {
-	katiSuffix := "-" + config.TargetProduct()
-	if args := config.KatiArgs(); len(args) > 0 {
-		katiSuffix += "-" + spaceSlashReplacer.Replace(strings.Join(args, "_"))
-	}
-	if oneShot, ok := config.Environment().Get("ONE_SHOT_MAKEFILE"); ok {
-		katiSuffix += "-" + spaceSlashReplacer.Replace(oneShot)
-	}
-
-	// If the suffix is too long, replace it with a md5 hash and write a
-	// file that contains the original suffix.
-	if len(katiSuffix) > 64 {
-		shortSuffix := "-" + fmt.Sprintf("%x", md5.Sum([]byte(katiSuffix)))
-		config.SetKatiSuffix(shortSuffix)
-
-		ctx.Verbosef("Kati ninja suffix too long: %q", katiSuffix)
-		ctx.Verbosef("Replacing with: %q", shortSuffix)
-
-		if err := ioutil.WriteFile(strings.TrimSuffix(config.KatiNinjaFile(), "ninja")+"suf", []byte(katiSuffix), 0777); err != nil {
-			ctx.Println("Error writing suffix file:", err)
-		}
-	} else {
-		config.SetKatiSuffix(katiSuffix)
-	}
-}
-```
 
 
