@@ -1,3 +1,5 @@
+[TOC]
+
 # Step 1. make/core/main.mk
 
 ```makefile
