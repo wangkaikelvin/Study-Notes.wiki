@@ -88,3 +88,52 @@ is the replacement for the old Android make-based build system. It replaces Andr
 4. Blueprint 
 is a meta-build system that reads in Blueprints files that describe modules that need to be built, and produces a Ninja manifest describing the commands that need to be run and their dependencies. Where most build systems use built-in rules or a domain-specific language to describe the logic for converting module descriptions to build rules, Blueprint delegates this to per-project build logic written in Go. For large, heterogenous projects this allows the inherent complexity of the build logic to be maintained in a high-level language, while still allowing simple changes to individual modules by modifying easy to understand Blueprints files.
 
+# Android中的Ninja文件  
+从Android 7开始，编译时默认使用Ninja。 但是，Android项目里是没有.ninja文件的。  
+遵循Ninja的设计哲学，编译时，会先把Makefile通过kati转换成.ninja文件，然后使用ninja命令进行编译。 这些.ninja文件，都产生在out/目录下，共有两类。  
+一类是build-*.ninja文件，通常非常大，几十到几百MB。 对make全编译，命名是build-<product_name>.ninja。  
+对mm、mmm等单模块编译来说，命名会更复杂些，大概是build-<product_name>-<path_to_Android.mk>.ninja。  
+显然，不同的单模块编译，产生的也是不同的Ninja文件。 如果Makefile发生修改，也需要重新产生Ninja文件。  
+在使用了soong后，除了build-*.ninja之外，还有对应的combined-*.ninja，二者的*内容相同。 以下以AOSP的aosp_arm64-eng为例，展示out/combined-aosp_arm64.ninja文件的内容。  
+
+builddir = out  
+include out/build-aosp_arm64.ninja  
+include out/soong/build.ninja  
+build out/combined-aosp_arm64.ninja: phony out/soong/build.ninja  
+这类是组合文件，是把build-*.ninja和out/soong/build.ninja组合起来。 所以，使用soong后，它是编译执行的真正入口。  
+
+可以通过以下命令，单独产生全编译的Ninja文件。  
+**make nothing**
+
+# 用ninja编译  
+在产生全编译的Ninja文件后，可以绕过Makefile，单独使用ninja进行编译。  
+全编译（7.0版本），相当于make：  
+ninja -f out/build-aosp_arm64.ninja  
+在8.0以上，应该用out/combined-aosp_arm64.ninja来执行全编译。  
+单独编译模块，比如Settings，相当于make Settings：  
+**ninja -f out/build-aosp_arm64.ninja Settings**  
+用ninja进行单模块编译的好处，除了更快以外，还不用生成单模块的Ninja文件。  
+
+
+
+# 常用工具  
+编译后在out目录下会生成一些可执行程序：  
+1. /out/soong/.bootstrap/bin  
+bpglob  gotestmain  gotestrunner  loadplugins  minibp  soong_build  soong_env  
+2. out/soong/host/linux-x86/bin:  
+aapt2     androidmk       bcc             bpmodify                   dalvikvm32  dex2oatd  dexoptanalyzer  hidl-gen    llvm-tblgen   multiproduct_kati  profman    soong_javac_filter  tune2fs      zip2zip  
+aidl      aprotoc         bcc_strip_attr  clang-tblgen               dalvikvm64  dexdump2  e2fsck          ld.mc       microfactory  oatdump            resize2fs  soong_ui            tzdatacheck  
+aidl-cpp  assemble_vintf  bpfmt           cpp-define-generator-data  dex2oat     dexlist   fileslist       llvm-rs-cc  minigzip      patchoat           simg2img   soong_zip           versioner  
+  
+
+虽然编译过程中的相关很多，不过在开发过程中可能需要手动执行的命令却不多。  
+一个是格式化工具bpfmt。 与gofmt类似，可以格式化Blueprint文件。 （其实，代码基本上都是从gofmt复制而来。）  
+例如，格式化当前目录及其递归子目录下的所有Android.bp：  
+```bash
+bpfmt -w .
+```
+另一个是androidmk，负责转换Android.mk为Android.bp。 其实，现阶段没有必要学会写Android.bp，通过写Android.mk来转换也行。  
+```bash
+androidmk Android.mk > Android.bp  
+```
+
