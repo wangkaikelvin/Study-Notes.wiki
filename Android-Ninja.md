@@ -91,10 +91,10 @@ is a meta-build system that reads in Blueprints files that describe modules that
 # Android中的Ninja文件  
 从Android 7开始，编译时默认使用Ninja。 但是，Android项目里是没有.ninja文件的。  
 遵循Ninja的设计哲学，编译时，会先把Makefile通过kati转换成.ninja文件，然后使用ninja命令进行编译。 这些.ninja文件，都产生在out/目录下，共有两类。  
-一类是build-*.ninja文件，通常非常大，几十到几百MB。 对make全编译，命名是build-<product_name>.ninja。  
+一类是build-xxx.ninja文件，通常非常大，几十到几百MB。 对make全编译，命名是build-<product_name>.ninja。  
 对mm、mmm等单模块编译来说，命名会更复杂些，大概是build-<product_name>-<path_to_Android.mk>.ninja。  
 显然，不同的单模块编译，产生的也是不同的Ninja文件。 如果Makefile发生修改，也需要重新产生Ninja文件。  
-在使用了soong后，除了build-*.ninja之外，还有对应的combined-*.ninja，二者的*内容相同。 以下以AOSP的aosp_arm64-eng为例，展示out/combined-aosp_arm64.ninja文件的内容。  
+在使用了soong后，除了build-xxx.ninja之外，还有对应的combined-xxx.ninja，二者的*内容相同。 以下以AOSP的aosp_arm64-eng为例，展示out/combined-aosp_arm64.ninja文件的内容。  
 
 builddir = out  
 include out/build-aosp_arm64.ninja  
