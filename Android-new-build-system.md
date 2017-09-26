@@ -785,55 +785,7 @@ func main() {
 这里需要关注的传入的参数：为 out/soong_ui, 这个即为生成的可执行文件。
 该路径由soong/soong_ui.bash传入。  
 
-2. ### soong/cmd/soong_ui/main.go
-    >soong/ui/build/build.go
-
-***
-
-`func Build(ctx Context, config Config, what int) {`
-
-	`ctx.Verboseln("Starting build with args:", config.Arguments())`
-	`ctx.Verboseln("Environment:", config.Environment().Environ())`
-
-	`if inList("help", config.Arguments()) {`
-		`cmd := exec.CommandContext(ctx.Context, "make", "-f", "build/core/help.mk")`
-		`cmd.Env = config.Environment().Environ()`
-		`cmd.Stdout = ctx.Stdout()`
-		`cmd.Stderr = ctx.Stderr()`
-		`if err := cmd.Run(); err != nil {`
-			`ctx.Fatalln("Failed to run make:", err)`
-		`}`
-		`return`
-	`}`
-
-	`SetupOutDir(ctx, config)`
-
-	`if what&BuildProductConfig != 0 {`
-		`// Run make for product config`
-		`runMakeProductConfig(ctx, config)`
-	`}`
-
-	`if what&BuildSoong != 0 {`
-		`// Run Soong`
-		`runSoongBootstrap(ctx, config)`
-		`runSoong(ctx, config)`
-	`}`
-
-	`if what&BuildKati != 0 {`
-		`// Run ckati`
-		`runKati(ctx, config)`
-	`}`
-
-	`if what&BuildNinja != 0 {`
-		`// Write combined ninja file`
-		`createCombinedBuildNinjaFile(ctx, config)`
-
-		`// Run ninja`
-		`runNinja(ctx, config)`
-	`}`
-***
-
-# soong_ui的执行
+# Step 3. soong_ui的执行
 soong/soog_ui.bash
 ```go
 # Bootstrap microfactory from source if necessary and use it to build the
@@ -962,7 +914,7 @@ func Build(ctx Context, config Config, what int) {
 	}
 }
 ```
-runMakeProductConfig分析：  
+runMakeProductConfig分析：[build/soong/ui/build/make.go]  
 ```go
 func runMakeProductConfig(ctx Context, config Config) {
 	// Variables to export into the environment of Kati/Ninja
@@ -1602,7 +1554,7 @@ SOONG_ANDROID_MK=out/soong/Android-aosp_arm.mk SOONG_MAKEVARS_MK=out/soong/make_
 关于该文件的生成，可以参考源代码的说明文档。kati开始由go实现，由于performace的原因，改为c++实现。  
 
 
-下面分析 out/soong/build.ninja的生成过程   
+# out/soong/build.ninja的生成过程   
 注意out/soong/soong是一个软链接。所以有会soong.bash. soong.bash会执行blueprint/blueprint.bash  
 ```bash
 # .blueprint.bootstrap provides saved values from the bootstrap.bash script:
@@ -1636,11 +1588,5 @@ kati生成ninja文件的build/kati/ninja.cc
 ```c++
 void GenerateNinja()  
 ```
-Android编译系统中的Android.bp、Blueprint与Soong
-http://note.qidong.name/2017/08/android-blueprint/
-
-编译后生成的文档：  
-out/soong/.bootstrap/docs/soong_build.html
-
 
 
