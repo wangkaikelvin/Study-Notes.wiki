@@ -1,6 +1,6 @@
 AOSP builds with ninja
 
-#引言  
+# 引言  
 从Android N开始build系统的一些变化：
 Soong build system: (Android.mk -> Android.bp)
 Build方面新增了一系列的新库：
@@ -69,7 +69,7 @@ the status message with the next message.  Try mm | cat to show all
 the messages, or mm showcommands to see the actual command that was 
 run.
 
-#概念简介  
+# 概念简介  
 
 1.  [Ninja](https://github.com/ninja-build/ninja) 
 is a small build system with a focus on speed.  
