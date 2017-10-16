@@ -1,5 +1,3 @@
-[TOC]
-
 # Step 1. make/core/main.mk
 
 ```makefile
@@ -343,7 +341,7 @@ func (p *pkgPathMapping) Path(pkg string) (string, bool, error) {
 	return "", false, nil
 }
 ````
-对应的类型为：  
+对应的类型为:
 ```go
 // pkgPathMapping can be used with flag.Var to parse -pkg-path arguments of
 // <package-prefix>=<path-prefix> mappings.
@@ -433,7 +431,7 @@ intermediates |  /home/kelvin/os/android-8.0.0_r4/out/.microfactory_Linux_interm
 mysrc|/home/kelvin/os/android-8.0.0_r4/build/soong/cmd/microfactory
 
 Compile的实现如下,并行的编译所有的依赖文件,第一次进来的时候没有依赖文件。  
-然后调用命令/home/kelvin/os/android-8.0.0_r4/prebuilts/go/linux-x86/pkg/tool/linux_amd64/compile进行编译。  
+然后调用命令**/home/kelvin/os/android-8.0.0_r4/prebuilts/go/linux-x86/pkg/tool/linux_amd64/compile进行编译**。  
 函数说明：  
 ```go
 func Command(name string, arg ...string) *Cmd
@@ -605,7 +603,7 @@ func rebuildmicrofactory(mybin, mysrc string, pkgmap *pkgpathmapping) {
 }
 ````
 
-Link的实现如下：  
+Link的实现如下:
 ```go
 func (p *GoPackage) Link(out string) error {
 	if p.Name != "main" {
@@ -676,7 +674,8 @@ func rebuildmicrofactory(mybin, mysrc string, pkgmap *pkgpathmapping) {
 	os.exit(1)
 }
 ```
-此处执行的为mybin:/home/kelvin/os/android-8.0.0_r4/out/microfactory_Linux  
+此处执行的为mybin:
+**/home/kelvin/os/android-8.0.0_r4/out/microfactory_Linux**  
 该文件由上一步的Link()生成。
 所以，microfacrory.go又会执行一遍。那么第二次执行和第一次执行有什么不同呢？
 
@@ -783,7 +782,6 @@ func main() {
 	}
 }
 ```
-
 这里需要关注的传入的参数：为 out/soong_ui, 这个即为生成的可执行文件。
 该路径由soong/soong_ui.bash传入。  
 
@@ -1590,5 +1588,4 @@ kati生成ninja文件的build/kati/ninja.cc
 ```c++
 void GenerateNinja()  
 ```
-
 
